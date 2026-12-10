@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <title>Biomed Final Review</title>
 <style>
 :root{--bg:#f6f7fb;--card:#fff;--tx:#1d2330;--mu:#667;--bd:#d8dce6;--ac:#2f6fed;--ok:#1f9d55;--bad:#d64545;--sel:#e7efff}
@@ -34,6 +34,15 @@ const D={"chapters":[{"key":"wright_sg","week":1,"weekName":"Wright","name":"Wri
 /*DATA*/
 const LS='biomedFinalEN_';let S=null,set=null;
 function load(k){try{return JSON.parse(localStorage.getItem(LS+k))}catch(e){return null}}
+function clean(st,s){if(!st||typeof st!=='object'||!s||!s.ids)return null;const ok=new Set(s.ids);
+  const fix=a=>{a.ans=a.ans&&typeof a.ans==='object'?a.ans:{};a.chk=a.chk&&typeof a.chk==='object'?a.chk:{};
+    for(const k of Object.keys(a.ans)){const q=D.q[k];if(!ok.has(k)||!q||!(a.ans[k]>=0&&a.ans[k]<q.o.length))delete a.ans[k]}
+    for(const k of Object.keys(a.chk)){if(!ok.has(k))delete a.chk[k]}
+    if(a.mode!=='exam')a.mode='study';a.submitted=!!a.submitted;return a};
+  fix(st);const n=s.ids.length;st.cur=(Number.isInteger(st.cur)&&st.cur>=0&&st.cur<n)?st.cur:0;
+  if(st.retry){const r=st.retry;r.ids=Array.isArray(r.ids)?r.ids.filter(x=>ok.has(x)):[];
+    if(!r.ids.length)st.retry=null;else{fix(r);r.cur=(Number.isInteger(r.cur)&&r.cur>=0&&r.cur<r.ids.length)?r.cur:0}}
+  return st}
 function save(){if(set)localStorage.setItem(LS+set.key,JSON.stringify(S));localStorage.setItem(LS+'last',set?set.key:'')}
 function fresh(){return{mode:'study',ans:{},chk:{},cur:0,submitted:false,score:null,retry:null}}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
@@ -58,7 +67,7 @@ function qCount(s){return (s.ids&&s.ids.length)?s.ids.length:((s.nq!=null)?s.nq:
 function hasQuestions(s){return !!(s.ids && s.ids.length)}
 function ready(s){return s.status!=='pending' && hasQuestions(s)}
 function progressLabel(s){
-  const st=load(s.key), n=qCount(s);
+  const st=clean(load(s.key),s), n=qCount(s);
   if(!st) return 'Not started';
   if(st.score) return 'Submitted: '+st.score.c+'/'+st.score.t;
   return 'In progress: '+Object.keys(st.ans).length+'/'+n;
@@ -106,7 +115,7 @@ function home(){set=null;localStorage.setItem(LS+'last','');
 function open_(key){
   set=findPack(key);
   if(!set||!ready(set))return;
-  S=load(set.key)||fresh();if(!S.chk)S.chk={};save();render();scrollTo(0,0);
+  S=clean(load(set.key),set)||fresh();if(!S.chk)S.chk={};save();try{render()}catch(e){S=fresh();save();render()}scrollTo(0,0);
 }
 function ctx(){return S.retry?S.retry:S}
 function ids(){return S.retry?S.retry.ids:set.ids}
@@ -161,6 +170,11 @@ function results(){const A=ctx(),L=ids();const r=L.filter(x=>A.ans[x]===D.q[x].a
   if(window.ex)ex.onclick=()=>{S.retry=null;save();results()}}
 const last=localStorage.getItem(LS+'last');
 const pack=findPack(last);
-if(pack && ready(pack)){set=pack;S=load(set.key)||fresh();if(!S.chk)S.chk={};save();render()}
+if(pack && ready(pack)){set=pack;S=clean(load(set.key),set)||fresh();if(!S.chk)S.chk={};try{save();render()}catch(e){set=null;home()}}
 else home();
+const BUILD='202612101333';
+function checkVer(){if(location.protocol==='file:')return;fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
+  if(v&&v.build&&v.build!==BUILD&&sessionStorage.getItem('bfv')!==v.build){sessionStorage.setItem('bfv',v.build);location.replace(location.pathname+'?v='+v.build+location.hash)}}).catch(()=>{})}
+checkVer();addEventListener('pageshow',e=>{if(e.persisted)checkVer()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVer()});
 </script></body></html>
